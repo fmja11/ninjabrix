@@ -992,6 +992,12 @@
     .brand-name{ font-size:16px; }
     .icon-btn{ padding:0 10px; }
   }
+  /* Small phones: the name was running under the EN/AR switch, so show just the icon */
+  @media (max-width:430px){
+    .topbar .brand-name{ display:none; }
+    .brand{ flex:0 0 auto; }
+    .top-actions{ margin-inline-start:auto; }
+  }
 
   /* Inputs must be >=16px or iOS zooms the whole page on focus */
   @media (max-width:720px){
