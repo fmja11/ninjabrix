@@ -769,6 +769,9 @@
   .s-msg{ max-width:86%; padding:11px 14px; border-radius:14px; font-size:15px; line-height:1.5; }
   .s-msg.bot{ background:var(--bg); align-self:flex-start; }
   .s-msg.user{ background:var(--brick-blue); color:#fff; align-self:flex-end; }
+  .s-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .s-chip{ background:var(--surface); border:2px solid var(--line); color:var(--ink); border-radius:999px; padding:7px 13px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .s-chip:hover{ border-color:var(--brick-blue); color:var(--brick-blue); }
   html[dir="rtl"] .s-msg.bot{ align-self:flex-end; }
   html[dir="rtl"] .s-msg.user{ align-self:flex-start; }
   .support-input-row{ display:flex; border-top:1px solid var(--line); }
@@ -1507,7 +1510,7 @@
     <button class="support-close" onclick="toggleSupport()">×</button>
   </div>
   <div class="support-body" id="supportBody">
-    <div class="s-msg bot" data-i18n="supportGreeting">Hi! Ask me about seasons, shipping, payment, or how ordering works.</div>
+    <div class="s-msg bot" data-i18n="supportGreeting">Hi! Ask me anything about delivery, payment, figures or how ordering works.</div>
   </div>
   <div class="support-input-row">
     <input type="text" id="supportInput" data-i18n-ph="supportPh" onkeydown="if(event.key==='Enter')sendSupport()">
@@ -1551,7 +1554,7 @@
       shopNow:"Shop now", sortBy:"Sort by", anyPrice:"Any", clearAll:"Clear all", done:"Done",
       figureWord:"figure", figuresWord:"figures",
       supportTitle:"Ninjabrix Support", supportSub:"Usually replies instantly",
-      supportGreeting:"Hi! Ask me about seasons, shipping, payment, or how ordering works.", searchPh:"Search by name or set number…", supportPh:"Type a question…", send:"Send",
+      supportGreeting:"Hi! Ask me anything about delivery, payment, figures or how ordering works.", searchPh:"Search by name or set number…", supportPh:"Type a question…", send:"Send",
       newUser:"New User", enterEmail:"Enter both your email and password to continue.",
       photosLbl:"Photos (up to 4)", uploading:"Uploading…", checkEmail:"Check your email to confirm your account, then sign in.",
       noPhotos:"No photos", noDescription:"No description provided.", deleteListing:"Remove figure",
@@ -1629,7 +1632,7 @@
       shopNow:"تسوق الآن", sortBy:"الترتيب", anyPrice:"الكل", clearAll:"مسح الكل", done:"تم",
       figureWord:"شخصية", figuresWord:"شخصية",
       supportTitle:"دعم نينجابركس", supportSub:"يرد عادة فوراً",
-      supportGreeting:"مرحباً! اسألني عن الشحن أو الدفع أو حالة المجموعات أو كيفية الطلب.", searchPh:"ابحث بالاسم أو رقم المجموعة…", supportPh:"اكتب سؤالك…", send:"إرسال",
+      supportGreeting:"مرحباً! اسألني عن التوصيل أو الدفع أو الشخصيات أو طريقة الطلب.", searchPh:"ابحث بالاسم أو رقم المجموعة…", supportPh:"اكتب سؤالك…", send:"إرسال",
       newUser:"مستخدم جديد", enterEmail:"أدخل بريدك الإلكتروني وكلمة المرور للمتابعة.",
       photosLbl:"الصور (حتى ٤)", uploading:"جاري الرفع…", checkEmail:"تحقق من بريدك الإلكتروني لتأكيد حسابك، ثم سجّل الدخول.",
       noPhotos:"لا توجد صور", noDescription:"لا يوجد وصف.", deleteListing:"إزالة الشخصية",
@@ -2755,18 +2758,25 @@
 
 
   // ===== SUPPORT WIDGET =====
-  function toggleSupport(){ document.getElementById('supportWindow').classList.toggle('open'); }
+  function toggleSupport(){
+    const w = document.getElementById('supportWindow');
+    w.classList.toggle('open');
+    if(w.classList.contains('open')){
+      const body = document.getElementById('supportBody');
+      if(body.children.length <= 2) addChips(body);
+    }
+  }
   // Scored keyword matching. Not AI — it counts how many terms from each
   // topic appear in the question and picks the best fit, so wording varies
   // without breaking it. Anything it can't place goes to email.
   const supportTopics = [
     { id:'shipping',
-      k:['ship','shipping','deliver','delivery','redbox','red box','post','send','courier','aramex','smsa','locker','pickup','pick it up','collect','meet','شحن','توصيل','توصلون','ردبوكس','ارسال','استلام','تسليم','مندوب'],
+      k:['ship','shipping','deliver','delivery','redbox','red box','post','send','courier','aramex','smsa','locker','pickup','pick it up','collect','شحن','توصيل','توصلون','ردبوكس','ارسال','استلام','تسليم','مندوب'],
       en:"I deliver through RedBox lockers anywhere in Saudi Arabia for 25 SAR, or you can collect in person for free. At checkout you tell me your nearest RedBox point, and you'll get an SMS with a PIN when it arrives.",
       ar:"أوصّل عبر خزائن ردبوكس إلى جميع أنحاء السعودية مقابل 25 ريال، أو الاستلام الشخصي مجاناً. عند إتمام الطلب تختار أقرب نقطة ردبوكس، وتصلك رسالة برمز الاستلام." },
 
     { id:'payment',
-      k:['pay','payment','card','visa','mada','stc','apple','bank','transfer','cash','money','checkout','how much','cost','دفع','ادفع','بطاقه','مدى','تحويل','بنك','كاش','نقد','فلوس','سعر الدفع'],
+      k:['pay','payment','card','visa','mada','stc','apple','bank','transfer','cash','money','checkout','دفع','ادفع','بطاقه','مدى','تحويل','بنك','كاش','نقد','فلوس','سعر الدفع'],
       en:"Payment is by bank transfer or STC Pay, or cash if we meet in person. Nothing is charged automatically — place your order and I'll message you the details. Card payment isn't available yet.",
       ar:"الدفع عبر تحويل بنكي أو STC Pay، أو نقداً عند الاستلام الشخصي. لا يُخصم أي مبلغ تلقائياً — أرسل طلبك وسأرسل لك التفاصيل. الدفع بالبطاقة غير متاح حالياً." },
 
@@ -2807,8 +2817,8 @@
 
     { id:'stock',
       k:['available','in stock','sold out','reserve','hold','more','restock','when new','get more','متوفر','موجود','نفد','باقي','جديد عندكم','تنزلون'],
-      en:"If it's showing on the site it's available — sold items are removed. New stock is added regularly, so check back. Want something specific? Message me and I'll look out for it.",
-      ar:"إذا كانت معروضة على الموقع فهي متوفرة — والقطع المباعة تُزال. تُضاف قطع جديدة باستمرار، فتابعنا. تبحث عن شيء محدد؟ راسلني وسأبحث عنه لك." },
+      en:"If a figure is on the site and has an Add to Cart button, it's available. Items marked Out of stock are gone, but new figures are added regularly, so check back. Want something specific? Email me and I'll look out for it.",
+      ar:"إذا ظهر زر «أضف للسلة» فالشخصية متوفرة. والقطع المكتوب عليها «نفد من المخزون» انتهت، لكن تُضاف شخصيات جديدة باستمرار فتابعنا. تبحث عن شيء محدد؟ راسلني وسأبحث عنه لك." },
 
     { id:'season',
       k:['season','which season','what season','episode','series','spinjitzu','skybound','crystalized','dragons rising','prime empire','موسم','مواسم','حلقه','سلسله'],
@@ -2821,61 +2831,181 @@
       ar:"راسل support@ninjabrix.com وسأرد عليك شخصياً، عادةً في نفس اليوم." },
 
     { id:'about',
-      k:['what is','who are','who runs','about','ninjabrix','store','shop','trust','safe','legit','نينجابركس','متجر','من انتم','موثوق','امان'],
+      k:['what is','who are','who runs','ninjabrix','store','shop','trust','safe','legit','نينجابركس','متجر','من انتم','موثوق','امان'],
       en:"Ninjabrix is an independent shop in Saudi Arabia selling genuine Ninjago minifigures. Every figure is sourced and checked by me before it goes up.",
       ar:"نينجابركس متجر مستقل في السعودية لبيع شخصيات نينجاقو الأصلية. وكل شخصية أوفّرها وأفحصها بنفسي قبل عرضها." },
+    { id:'greet',
+      k:['hi','hello','hey','hola','salam','assalam','good morning','good evening','yo','سلام','السلام','مرحبا','هلا','اهلا','هاي','صباح','مساء'],
+      en:"Hi! 👋 I can help with delivery, payment, figure condition, how to order, returns and more. What would you like to know?",
+      ar:"أهلاً وسهلاً! 👋 أقدر أساعدك في التوصيل والدفع وحالة الشخصيات وطريقة الطلب والإرجاع وغيرها. وش تبي تعرف؟" },
+
+    { id:'thanks',
+      k:['thanks','thank you','thx','ty','appreciate','great','awesome','cool','ok thanks','شكرا','شكراً','مشكور','يعطيك العافيه','تسلم','ممتاز','حلو'],
+      en:"You're welcome! If you need anything else, just ask. Happy collecting! 🥷",
+      ar:"العفو! إذا احتجت أي شيء ثاني اسألني. جمع ممتع! 🥷" },
+
+    { id:'howto',
+      k:['how to order','how do i order','how to buy','how do i buy','how can i buy','steps','add to cart','cart','place order','buy','purchase','طريقه الطلب','كيف اطلب','كيف اشتري','اشتري','سله','اضيف','اطلب'],
+      en:"1) Sign in. 2) Tap Add to Cart on the figures you want. 3) Open Cart, then Checkout, and choose RedBox delivery or in-person collection. 4) Place the order. I'll then message you the payment details. Nothing is charged automatically.",
+      ar:"١) سجّل دخولك. ٢) اضغط \"أضف للسلة\" على الشخصيات التي تريدها. ٣) افتح السلة ثم إتمام الطلب واختر التوصيل عبر ردبوكس أو الاستلام الشخصي. ٤) أرسل الطلب وسأرسل لك تفاصيل الدفع. لا يُخصم أي مبلغ تلقائياً." },
+
+    { id:'meetup',
+      k:['meetup','meet up','meeting','in person','in-person','free collection','where do we meet','location','address','dammam','khobar','riyadh','jeddah','لقاء','استلام شخصي','اقابلك','وين الاستلام','الموقع','عنوان','الدمام','الخبر','الرياض','جده'],
+      en:"In-person collection is free. Choose it at checkout, add a note about where and when suits you, and I'll message you to agree on a safe public place. I don't share a home address.",
+      ar:"الاستلام الشخصي مجاني. اخترْه عند إتمام الطلب واكتب ملاحظة بالمكان والوقت المناسبين لك، وسأراسلك للاتفاق على مكان عام وآمن. لا أشارك عنوان المنزل." },
+
+    { id:'time',
+      k:['how long','how many days','delivery time','when will it arrive','fast','quick','days','time','urgent','كم يوم','متى يوصل','كم ياخذ','مده التوصيل','بسرعه','يوصل متى'],
+      en:"After I confirm payment I ship by RedBox. I can't promise an exact date because it depends on the courier, and you'll get an SMS with a PIN when it reaches your locker. Need it by a certain date? Message me before ordering.",
+      ar:"بعد تأكيد الدفع أشحن عبر ردبوكس. لا أستطيع وعد بتاريخ محدد لأنه يعتمد على شركة التوصيل، وتصلك رسالة برمز الاستلام عند وصوله للخزانة. تحتاجه بتاريخ معين؟ راسلني قبل الطلب." },
+
+    { id:'abroad',
+      k:['international','abroad','outside saudi','uae','dubai','kuwait','bahrain','qatar','oman','gcc','worldwide','overseas','usa','uk','برا السعوديه','خارج السعوديه','الامارات','الكويت','البحرين','قطر','عمان','دول الخليج'],
+      en:"I currently deliver only inside Saudi Arabia.",
+      ar:"أوصّل حالياً داخل السعودية فقط." },
+
+    { id:'characters',
+      k:['kai','jay','cole','zane','lloyd','nya','garmadon','wu','sensei','pixal','skylor','morro','cinder','nindroid','ninja','figure','minifig','minifigure','character','who do you have','what do you have','list','catalog','catalogue','كاي','جاي','كول','زين','لويد','نيا','غارمادون','وو','شخصيات','شخصيه','قائمه','وش عندكم','ايش عندكم'],
+      en:"I have lots of Ninjago ninjas and villains, like Kai, Jay, Cole, Zane, Lloyd and Nya, across many suits. Use the search bar for a name, or browse by suit or season from the menu (three lines, top left). Stock changes, so what you see on the site is what's available.",
+      ar:"عندي الكثير من شخصيات نينجاقو من الأبطال والأشرار مثل كاي وجاي وكول وزين ولويد ونيا بأطقم مختلفة. استخدم البحث بالاسم أو تصفح حسب الطقم أو الموسم من القائمة (الخطوط الثلاثة أعلى الصفحة). المخزون يتغير، وما تراه في الموقع هو المتوفر." },
+
+    { id:'suit',
+      k:['suit','suits','gi','robes','pilot','zx','techno','jungle','possession','rebooted','tournament','skybound','hands of time','legacy','sons of garmadon','dragons rising','طقم','بدله','بدلات','ازياء'],
+      en:"A suit is the outfit a ninja wears in a given season, like Pilot Suits or Techno Robes. Each figure shows its suit and year, and you can filter by suit from the menu.",
+      ar:"الطقم هو الزي الذي يلبسه النينجا في موسم معين مثل بدلات الطيار أو أردية التكنو. كل شخصية يظهر عليها طقمها وسنتها، ويمكنك التصفية حسب الطقم من القائمة." },
+
+    { id:'request',
+      k:['looking for','can you get','request','wanted','wish','find me','special order','pre order','preorder','particular','specific','ادور','ابغى','تجيبون','طلب خاص','تدورون'],
+      en:"If you don't see the figure you want, email support@ninjabrix.com with its name and I'll keep an eye out for it. I can't promise I'll find it, but I'll try.",
+      ar:"إذا لم تجد الشخصية التي تريدها، راسل support@ninjabrix.com بالاسم وسأبحث عنها. لا أستطيع الوعد بإيجادها لكن سأحاول." },
+
+    { id:'problem',
+      k:['not working','bug','error','cant','can\'t','cannot','stuck','broken page','doesnt work','doesn\'t work','wont load','won\'t load','blank','freeze','issue','لا يعمل','ما يشتغل','خطأ','مشكله بالموقع','ما فتح','ما يفتح','معلق','تعليق'],
+      en:"Sorry about that! Try refreshing the page, or signing out and in again. If it still doesn't work, email support@ninjabrix.com with what you were doing and what device you're using, and I'll fix it.",
+      ar:"آسف على ذلك! جرّب تحديث الصفحة أو تسجيل الخروج والدخول من جديد. وإذا استمرت المشكلة راسل support@ninjabrix.com واذكر ما كنت تفعله ونوع جهازك وسأحلها." },
+
+    { id:'gift',
+      k:['gift','present','birthday','kid','child','son','daughter','age','safe for','toy','هديه','هدية','عيد ميلاد','طفل','ابني','ولد','بنت','عمر','لعبه'],
+      en:"Figures make great gifts for Ninjago fans. Note that the small parts aren't suitable for very young children. Pick up an item or two and check the condition shown on each listing.",
+      ar:"الشخصيات هدية رائعة لمحبي نينجاقو. تنبه أن القطع الصغيرة غير مناسبة للأطفال الصغار جداً. اختر القطع وراجع الحالة الموضحة في كل إعلان." },
+
+    { id:'security',
+      k:['privacy','data','secure','security','scam','fraud','personal info','information safe','خصوصيه','بيانات','امان الموقع','نصب','احتيال'],
+      en:"I only collect what's needed to deliver your order (name, phone, delivery details). I never ask for card numbers or passwords. See the Privacy page in the footer for details.",
+      ar:"أجمع فقط ما يلزم لتوصيل طلبك (الاسم والجوال وتفاصيل التوصيل). ولا أطلب أرقام بطاقات أو كلمات مرور أبداً. راجع صفحة الخصوصية أسفل الموقع للتفاصيل." },
+
+    { id:'language',
+      k:['arabic','english','language','عربي','انجليزي','لغه','اللغه'],
+      en:"The site works in English and Arabic. Use the EN / AR switch at the top of the page.",
+      ar:"الموقع يعمل بالعربية والإنجليزية. استخدم زر EN / AR في أعلى الصفحة." },
   ];
 
   function normalize(str){
     return String(str).toLowerCase()
-      .replace(/[\u0640\u064B-\u065F]/g,'')      // Arabic diacritics
+      .replace(/[ـً-ٟ]/g,'')      // Arabic diacritics
       .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/['’`]/g,'')
       .replace(/[^\p{L}\p{N}\s%]/gu,' ')
       .replace(/\s+/g,' ').trim();
   }
 
-  function bestTopic(question){
-    const q = normalize(question);
-    let best = null, bestScore = 0;
-    for(const topic of supportTopics){
-      let score = 0;
-      for(const kw of topic.k){
-        if(q.includes(normalize(kw))) score += kw.length > 4 ? 2 : 1;
+  // Word-aware matching: single words must match a whole word (or start of a
+  // longer word), so "new" no longer fires inside "news". Phrases match as-is.
+  function stripAr(w){ return w.replace(/^(ال|وال|بال|لل)/,''); }
+  function scoreTopic(topic, q, words){
+    let score = 0;
+    for(const raw of topic.k){
+      const kw = normalize(raw);
+      if(!kw) continue;
+      if(kw.includes(' ')){
+        if((' '+q+' ').includes(' '+kw+' ') || q.includes(kw)) score += 3;
+      } else {
+        const kws = stripAr(kw);
+        for(const w of words){
+          const ws = stripAr(w);
+          if(w === kw || ws === kws){ score += kw.length > 3 ? 2 : 1; break; }
+          if(kw.length >= 4 && (w.startsWith(kw) || ws.startsWith(kws))){ score += 1; break; }
+        }
       }
-      if(score > bestScore){ bestScore = score; best = topic; }
     }
-    return bestScore >= 1 ? best : null;
+    return score;
   }
 
-  function sendSupport(){
+  function matchTopics(question){
+    const q = normalize(question);
+    const words = q.split(' ').filter(Boolean);
+    const scored = supportTopics
+      .map(t => ({ t, s: scoreTopic(t, q, words) }))
+      .filter(x => x.s > 0)
+      .sort((a,b) => b.s - a.s);
+    if(!scored.length) return [];
+    // Pure greeting/thanks only count when nothing more useful matched
+    const real = scored.filter(x => x.t.id !== 'greet' && x.t.id !== 'thanks');
+    const pool = real.length ? real : scored;
+    const out = [pool[0].t];
+    if(pool[1] && pool[1].s >= 2 && pool[1].s >= pool[0].s * 0.6) out.push(pool[1].t);
+    return out;
+  }
+
+  const chipQuestions = {
+    en:[ ['How do I order?','how to order'], ['Delivery & price','delivery'], ['How do I pay?','payment'], ['Returns','returns'], ['Condition of figures','condition'] ],
+    ar:[ ['كيف أطلب؟','كيف اطلب'], ['التوصيل والسعر','توصيل'], ['طريقة الدفع','دفع'], ['الإرجاع','ارجاع'], ['حالة الشخصيات','حاله'] ]
+  };
+
+  function addChips(body){
+    const old = body.querySelector('.s-chips'); if(old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 's-chips';
+    (chipQuestions[currentLang] || chipQuestions.en).forEach(([label, q]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 's-chip'; b.textContent = label;
+      b.onclick = () => { document.getElementById('supportInput').value = label; handleSupport(label, q); };
+      wrap.appendChild(b);
+    });
+    body.appendChild(wrap);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function supportAnswer(question){
+    const topics = matchTopics(question);
+    if(topics.length){
+      return { text: topics.map(t => t[currentLang] || t.en).join('\n\n'), fallback:false };
+    }
+    return { text: currentLang === 'ar'
+        ? "ما فهمت سؤالك تماماً، جرّب تعيد صياغته أو اختر أحد الأسئلة أدناه. أو راسل support@ninjabrix.com وسأرد عليك شخصياً."
+        : "I didn't quite get that. Try rephrasing, or pick one of the questions below. Or email support@ninjabrix.com and I'll answer personally.",
+      fallback:true };
+  }
+
+  function handleSupport(shown, matchOn){
     const input = document.getElementById('supportInput');
-    const text = input.value.trim();
-    if(!text) return;
     const body = document.getElementById('supportBody');
+    const old = body.querySelector('.s-chips'); if(old) old.remove();
 
     const userMsg = document.createElement('div');
     userMsg.className = 's-msg user';
-    userMsg.textContent = text;
+    userMsg.textContent = shown;
     body.appendChild(userMsg);
     input.value = '';
     body.scrollTop = body.scrollHeight;
 
-    const topic = bestTopic(text);
-    const reply = topic
-      ? topic[currentLang] || topic.en
-      : (currentLang === 'ar'
-          ? "لست متأكداً من هذا السؤال. راسل support@ninjabrix.com وسأرد عليك شخصياً."
-          : "I'm not sure about that one. Email support@ninjabrix.com and I'll answer personally.");
-
+    const ans = supportAnswer(matchOn || shown);
     setTimeout(()=>{
       const botMsg = document.createElement('div');
       botMsg.className = 's-msg bot';
-      botMsg.textContent = reply;
+      botMsg.style.whiteSpace = 'pre-line';
+      botMsg.textContent = ans.text;
       body.appendChild(botMsg);
+      if(ans.fallback) addChips(body);
       body.scrollTop = body.scrollHeight;
     }, 350);
   }
 
+  function sendSupport(){
+    const text = document.getElementById('supportInput').value.trim();
+    if(!text) return;
+    handleSupport(text);
+  }
 
   setLang('en');
 </script>
