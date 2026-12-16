@@ -561,6 +561,19 @@
   .notice{ background:#EAF2FE; border:1px solid #C3DAFB; border-radius:var(--radius);
     padding:13px 15px; font-size:15px; color:var(--ink-2); margin-bottom:18px; }
   .sell-actions{ display:flex; gap:10px; margin-top:8px; }
+
+  /* Ninjabrix notice / confirm dialog: small centred card, always on top */
+  #dialogOverlay{ z-index:300; align-items:center; padding:20px; background:rgba(20,23,28,.6); }
+  #dialogOverlay .sell-panel{
+    min-height:0; height:auto; max-width:400px; border-radius:18px;
+    border-top:6px solid var(--brick-blue);
+    padding:24px 22px 20px; box-shadow:0 24px 60px rgba(0,0,0,.35);
+    background-color:var(--surface);
+  }
+  #dialogOverlay h2{ font-size:20px; margin-bottom:4px; }
+  #dialogOverlay #dialogBody{ font-size:16px; line-height:1.55; color:var(--ink); margin:8px 0 20px; }
+  #dialogOverlay .sell-actions{ position:static; padding-top:0; margin-top:0; }
+  #dialogOverlay .btn-submit, #dialogOverlay .btn-cancel{ height:50px; border-radius:12px; font-size:16px; }
   .btn-submit{ flex:1; display:inline-flex; align-items:center; justify-content:center;
     background:var(--brick-blue); color:#fff; border:0; height:var(--tap);
     border-radius:var(--radius); font-weight:800; font-size:16px; line-height:1; }
@@ -2440,7 +2453,7 @@
   // ===== DIALOGS =====
   // Non-blocking replacements for confirm()/prompt(), which freeze the
   // page while open and wreck interaction responsiveness.
-  function showDialog({ title, body, input, okLabel, danger }){
+  function showDialog({ title, body, input, okLabel, danger, hideCancel }){
     return new Promise((resolve)=>{
       const overlay   = document.getElementById('dialogOverlay');
       const inputWrap = document.getElementById('dialogInputWrap');
@@ -2452,6 +2465,7 @@
       document.getElementById('dialogBody').textContent  = body  || '';
       okBtn.textContent     = okLabel || t('confirmBtn');
       cancelBtn.textContent = t('cancel');
+      cancelBtn.style.display = hideCancel ? 'none' : '';
       okBtn.style.background = danger ? 'var(--brick-red)' : 'var(--brick-blue)';
 
       if(input){
@@ -2475,6 +2489,16 @@
       inputEl.onkeydown = (e)=>{ if(e.key === 'Enter') okBtn.click(); };
     });
   }
+
+  // Replace the browser's plain alert() box with Ninjabrix's own notice.
+  window.alert = function(msg){
+    return showDialog({
+      title: 'Ninjabrix',
+      body: String(msg == null ? '' : msg),
+      okLabel: (typeof currentLang !== 'undefined' && currentLang === 'ar') ? 'حسناً' : 'OK',
+      hideCancel: true
+    });
+  };
 
   // ===== PHOTO LIGHTBOX =====
   let lightboxPhotos = [];
