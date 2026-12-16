@@ -688,6 +688,8 @@
     margin-top:8px; padding-top:12px; border-top:1px solid var(--line); }
   .cs-note{ font-size:14px; color:var(--muted); margin-top:10px; line-height:1.5; }
   .sold-tag{ color:var(--brick-red); font-weight:700; }
+  .contact-btn.in-cart{ background:#1F9D55; }
+  .contact-btn.in-cart:hover{ background:#188047; }
   .contact-btn:disabled{ background:var(--line); color:var(--muted); cursor:not-allowed; }
 
   /* ===== TOAST ===== */
@@ -1614,7 +1616,7 @@
       figureWord:"figure", figuresWord:"figures",
       supportTitle:"Ninjabrix Support", supportSub:"Usually replies instantly",
       supportGreeting:"Hi! Ask me anything about delivery, payment, figures or how ordering works.", searchPh:"Search by name or set number…", supportPh:"Type a question…", send:"Send",
-      shareFigure:"Share this figure", linkCopied:"Link copied", viewCart:"View cart", cartUpdated:"Some items in your cart are no longer available and were removed.",
+      shareFigure:"Share this figure", linkCopied:"Link copied", viewCart:"View cart", inCart:"In cart ✓", cartUpdated:"Some items in your cart are no longer available and were removed.",
       requestFigure:"Request a figure", reqStripH:"Can't find the figure you want?", reqStripP:"Tell me which one and I'll keep an eye out for it. No payment, no commitment.",
       reqTitle:"Request a figure", reqSub:"Tell me which figure you're looking for and how to reach you. No payment, no commitment.",
       reqName:"Figure name", reqNamePh:"e.g. Kai — Possession", reqContact:"Phone or email", reqContactPh:"05… or you@example.com", reqNote:"Anything else (optional)", reqSend:"Send request",
@@ -1698,7 +1700,7 @@
       figureWord:"شخصية", figuresWord:"شخصية",
       supportTitle:"دعم نينجابركس", supportSub:"يرد عادة فوراً",
       supportGreeting:"مرحباً! اسألني عن التوصيل أو الدفع أو الشخصيات أو طريقة الطلب.", searchPh:"ابحث بالاسم أو رقم المجموعة…", supportPh:"اكتب سؤالك…", send:"إرسال",
-      shareFigure:"شارك هذه الشخصية", linkCopied:"تم نسخ الرابط", viewCart:"عرض السلة", cartUpdated:"بعض القطع في سلتك لم تعد متوفرة وتمت إزالتها.",
+      shareFigure:"شارك هذه الشخصية", linkCopied:"تم نسخ الرابط", viewCart:"عرض السلة", inCart:"في السلة ✓", cartUpdated:"بعض القطع في سلتك لم تعد متوفرة وتمت إزالتها.",
       requestFigure:"اطلب شخصية", reqStripH:"ما لقيت الشخصية اللي تبيها؟", reqStripP:"قل لي أيهم وأدور لك عليها. بدون دفع وبدون التزام.",
       reqTitle:"اطلب شخصية", reqSub:"اكتب اسم الشخصية اللي تدور عليها وطريقة التواصل معك. بدون دفع وبدون التزام.",
       reqName:"اسم الشخصية", reqNamePh:"مثال: كاي — Possession", reqContact:"الجوال أو البريد", reqContactPh:"05… أو you@example.com", reqNote:"أي ملاحظة (اختياري)", reqSend:"إرسال الطلب",
@@ -1826,11 +1828,27 @@
         btn.style.background = 'var(--ink)';
         btn.addEventListener('click', (e)=>{ e.stopPropagation(); detailListing = l; editListing(); });
       } else if(l.stock > 0){
-        btn.addEventListener('click', (e)=>{ e.stopPropagation(); addToCart(l); });
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          if(cart.some(c=> String(c.id) === String(l.id))) openCart(); else addToCart(l);
+        });
       }
       frag.appendChild(el);
     });
     grid.replaceChildren(frag);
+    refreshCardButtons();
+  }
+
+  // Cards for figures already in the cart show "In cart" (tap opens the cart)
+  function refreshCardButtons(){
+    if(currentUser && currentUser.role === 'Owner') return;
+    const ids = new Set((typeof cart !== 'undefined' ? cart : []).map(c=> String(c.id)));
+    document.querySelectorAll('#grid .contact-btn[data-listing]').forEach(b=>{
+      if(b.disabled) return;
+      const inCart = ids.has(String(b.dataset.listing));
+      b.classList.toggle('in-cart', inCart);
+      b.textContent = inCart ? t('inCart') : t('addToCart');
+    });
   }
 
   async function loadListings(){
@@ -2439,10 +2457,14 @@
       action.disabled = false;
       action.onclick = ()=> editListing();
     } else {
-      action.textContent = inStock ? t('addToCart') : t('soldOut');
+      const inCart = cart.some(c=> String(c.id) === String(l.id));
+      action.textContent = inStock ? (inCart ? t('inCart') : t('addToCart')) : t('soldOut');
       action.disabled = !inStock;
       action.onclick = inStock
-        ? ()=>{ addToCart(l); document.getElementById('detailOverlay').classList.remove('open'); }
+        ? ()=>{
+            document.getElementById('detailOverlay').classList.remove('open');
+            if(cart.some(c=> String(c.id) === String(l.id))) openCart(); else addToCart(l);
+          }
         : null;
     }
     document.getElementById('detailDelete').style.display = mine ? 'block' : 'none';
@@ -2730,6 +2752,7 @@
 
   function updateCartCount(){
     saveCart();
+    try{ refreshCardButtons(); }catch(e){}
     const el = document.getElementById('cartCount');
     el.textContent = cart.length;
     el.style.display = cart.length ? 'inline-flex' : 'none';
