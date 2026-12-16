@@ -949,9 +949,12 @@
     .grid{ grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:11px; }
 
     /* Full-screen sheets instead of tiny centred boxes */
-    .sell-overlay{ padding:0; align-items:stretch; }
+    /* flex-start + height:auto so the white panel grows with its content
+       (with 'stretch' the panel stopped at screen height and the page showed through below) */
+    .sell-overlay{ padding:0; align-items:flex-start; }
     .sell-panel, .admin-panel{
-      max-width:100%; min-height:100dvh; border-radius:0;
+      max-width:100%; min-height:100dvh; height:auto; flex-shrink:0; border-radius:0;
+      background-color:var(--surface);
       padding:22px 16px calc(22px + env(safe-area-inset-bottom));
     }
     .admin-panel{ padding:0 0 env(safe-area-inset-bottom); }
