@@ -22,6 +22,7 @@
   <meta property="og:image" content="https://ninjabrix.com/hero.jpg">
   <meta property="og:url" content="https://ninjabrix.com/">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://ninjabrix.com/">
   <link rel="icon" type="image/png" sizes="272x272" href="/logo.png?v=2">
   <link rel="shortcut icon" href="/favicon.ico?v=2">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
@@ -561,6 +562,7 @@
   .notice{ background:#EAF2FE; border:1px solid #C3DAFB; border-radius:var(--radius);
     padding:13px 15px; font-size:15px; color:var(--ink-2); margin-bottom:18px; }
   .sell-actions{ display:flex; gap:10px; margin-top:8px; }
+  .detail-share{ width:100%; margin:4px 0 14px; height:44px; font-size:15px; }
   .request-strip{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
     margin:28px 0 8px; padding:20px 22px; background:var(--surface); border:2px solid var(--line); border-radius:var(--radius); }
   .request-strip b{ display:block; font-size:18px; margin-bottom:3px; }
@@ -1439,6 +1441,7 @@
     <div class="detail-price" id="detailPrice"></div>
     <div class="detail-tags" id="detailTags"></div>
     <p class="detail-desc" id="detailDesc"></p>
+    <button class="btn-cancel detail-share" type="button" onclick="shareFigure()" data-i18n="shareFigure">Share this figure</button>
     <div class="detail-seller" id="detailSeller"></div>
     <div class="sell-actions">
       <button class="btn-cancel" onclick="document.getElementById('detailOverlay').classList.remove('open')" data-i18n="close">Close</button>
@@ -1603,6 +1606,7 @@
       figureWord:"figure", figuresWord:"figures",
       supportTitle:"Ninjabrix Support", supportSub:"Usually replies instantly",
       supportGreeting:"Hi! Ask me anything about delivery, payment, figures or how ordering works.", searchPh:"Search by name or set number…", supportPh:"Type a question…", send:"Send",
+      shareFigure:"Share this figure", linkCopied:"Link copied",
       requestFigure:"Request a figure", reqStripH:"Can't find the figure you want?", reqStripP:"Tell me which one and I'll keep an eye out for it. No payment, no commitment.",
       reqTitle:"Request a figure", reqSub:"Tell me which figure you're looking for and how to reach you. No payment, no commitment.",
       reqName:"Figure name", reqNamePh:"e.g. Kai — Possession", reqContact:"Phone or email", reqContactPh:"05… or you@example.com", reqNote:"Anything else (optional)", reqSend:"Send request",
@@ -1686,6 +1690,7 @@
       figureWord:"شخصية", figuresWord:"شخصية",
       supportTitle:"دعم نينجابركس", supportSub:"يرد عادة فوراً",
       supportGreeting:"مرحباً! اسألني عن التوصيل أو الدفع أو الشخصيات أو طريقة الطلب.", searchPh:"ابحث بالاسم أو رقم المجموعة…", supportPh:"اكتب سؤالك…", send:"إرسال",
+      shareFigure:"شارك هذه الشخصية", linkCopied:"تم نسخ الرابط",
       requestFigure:"اطلب شخصية", reqStripH:"ما لقيت الشخصية اللي تبيها؟", reqStripP:"قل لي أيهم وأدور لك عليها. بدون دفع وبدون التزام.",
       reqTitle:"اطلب شخصية", reqSub:"اكتب اسم الشخصية اللي تدور عليها وطريقة التواصل معك. بدون دفع وبدون التزام.",
       reqName:"اسم الشخصية", reqNamePh:"مثال: كاي — Possession", reqContact:"الجوال أو البريد", reqContactPh:"05… أو you@example.com", reqNote:"أي ملاحظة (اختياري)", reqSend:"إرسال الطلب",
@@ -1831,6 +1836,19 @@
     listings = data || [];
 
     applyFilters();
+    openFromLink();
+  }
+
+  // Opens the figure named in a shared link (ninjabrix.com/#figure=ID), once.
+  let linkHandled = false;
+  function openFromLink(){
+    if(linkHandled) return;
+    const m = location.hash.match(/^#figure=(.+)$/);
+    if(!m) return;
+    linkHandled = true;
+    const id = decodeURIComponent(m[1]);
+    const l = listings.find(x => String(x.id) === id);
+    if(l) openDetail(l);
   }
 
   let currentSort   = 'new';
@@ -2421,6 +2439,30 @@
     document.getElementById('detailDelete').style.display = mine ? 'block' : 'none';
     document.getElementById('detailEdit').style.display = mine ? 'block' : 'none';
     document.getElementById('detailOverlay').classList.add('open');
+    try{ history.replaceState(null, '', '#figure=' + encodeURIComponent(l.id)); }catch(e){}
+  }
+
+  // Clear the link when the figure is closed, however it was closed
+  new MutationObserver(()=>{
+    if(!document.getElementById('detailOverlay').classList.contains('open') && location.hash.startsWith('#figure=')){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  }).observe(document.getElementById('detailOverlay'), { attributes:true, attributeFilter:['class'] });
+
+  async function shareFigure(){
+    if(!detailListing) return;
+    const url = location.origin + location.pathname + '#figure=' + encodeURIComponent(detailListing.id);
+    const title = detailListing.title + ' — Ninjabrix';
+    if(navigator.share){
+      try{ await navigator.share({ title, text:title, url }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+    }
+    try{
+      await navigator.clipboard.writeText(url);
+    }catch(e){
+      const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove();
+    }
+    toast(t('linkCopied'));
   }
 
   async function deleteListing(){
