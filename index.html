@@ -709,6 +709,14 @@
     font-weight:700; z-index:300; opacity:0; pointer-events:none;
     transition:opacity .2s, transform .2s; box-shadow:0 8px 26px rgba(0,0,0,.28); }
   .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .toast{ display:flex; align-items:center; gap:12px; max-width:calc(100vw - 32px); white-space:nowrap; }
+  .toast-check{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px;
+    border-radius:50%; background:#1F9D55; color:#fff; font-size:14px; flex-shrink:0; }
+  .toast-action{ background:transparent; border:2px solid rgba(255,255,255,.55); color:#fff; font-weight:800;
+    border-radius:8px; padding:6px 12px; font-size:14px; cursor:pointer; font-family:inherit; }
+  @keyframes cartBump{ 0%{transform:scale(1)} 40%{transform:scale(1.5)} 100%{transform:scale(1)} }
+  .cart-count.bump{ animation:cartBump .4s ease; }
+  @media (max-width:720px){ .toast{ bottom:calc(90px + env(safe-area-inset-bottom)); } }
 
   /* messages */
   .msg-panel{ background:var(--surface); width:100%; max-width:820px; border-radius:14px;
@@ -1606,7 +1614,7 @@
       figureWord:"figure", figuresWord:"figures",
       supportTitle:"Ninjabrix Support", supportSub:"Usually replies instantly",
       supportGreeting:"Hi! Ask me anything about delivery, payment, figures or how ordering works.", searchPh:"Search by name or set number…", supportPh:"Type a question…", send:"Send",
-      shareFigure:"Share this figure", linkCopied:"Link copied",
+      shareFigure:"Share this figure", linkCopied:"Link copied", viewCart:"View cart", cartUpdated:"Some items in your cart are no longer available and were removed.",
       requestFigure:"Request a figure", reqStripH:"Can't find the figure you want?", reqStripP:"Tell me which one and I'll keep an eye out for it. No payment, no commitment.",
       reqTitle:"Request a figure", reqSub:"Tell me which figure you're looking for and how to reach you. No payment, no commitment.",
       reqName:"Figure name", reqNamePh:"e.g. Kai — Possession", reqContact:"Phone or email", reqContactPh:"05… or you@example.com", reqNote:"Anything else (optional)", reqSend:"Send request",
@@ -1690,7 +1698,7 @@
       figureWord:"شخصية", figuresWord:"شخصية",
       supportTitle:"دعم نينجابركس", supportSub:"يرد عادة فوراً",
       supportGreeting:"مرحباً! اسألني عن التوصيل أو الدفع أو الشخصيات أو طريقة الطلب.", searchPh:"ابحث بالاسم أو رقم المجموعة…", supportPh:"اكتب سؤالك…", send:"إرسال",
-      shareFigure:"شارك هذه الشخصية", linkCopied:"تم نسخ الرابط",
+      shareFigure:"شارك هذه الشخصية", linkCopied:"تم نسخ الرابط", viewCart:"عرض السلة", cartUpdated:"بعض القطع في سلتك لم تعد متوفرة وتمت إزالتها.",
       requestFigure:"اطلب شخصية", reqStripH:"ما لقيت الشخصية اللي تبيها؟", reqStripP:"قل لي أيهم وأدور لك عليها. بدون دفع وبدون التزام.",
       reqTitle:"اطلب شخصية", reqSub:"اكتب اسم الشخصية اللي تدور عليها وطريقة التواصل معك. بدون دفع وبدون التزام.",
       reqName:"اسم الشخصية", reqNamePh:"مثال: كاي — Possession", reqContact:"الجوال أو البريد", reqContactPh:"05… أو you@example.com", reqNote:"أي ملاحظة (اختياري)", reqSend:"إرسال الطلب",
@@ -1835,6 +1843,7 @@
     if(error){ console.error('Failed to load listings:', error.message); return; }
     listings = data || [];
 
+    syncCartWithListings();
     applyFilters();
     openFromLink();
   }
@@ -2690,12 +2699,37 @@
   })();
 
   // ===== CART =====
-  // Kept in memory only. A page refresh clears it, which is acceptable
-  // for a small shop and avoids stale prices or sold-out items sitting
-  // in someone's cart for days.
-  let cart = [];
+  // Saved in this browser so a refresh doesn't empty it. Items are checked
+  // against the live shop every time listings load, so sold-out figures or
+  // changed prices never sit in a cart.
+  const CART_KEY = 'nb_cart_v1';
+  function readSavedCart(){
+    try{
+      const v = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(c=> c && c.id != null && Number(c.price) > 0) : [];
+    }catch(e){ return []; }
+  }
+  function saveCart(){
+    try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(e){}
+  }
+  let cart = readSavedCart();
+
+  // Drop anything that is gone, out of stock, or re-price what changed
+  function syncCartWithListings(){
+    if(!cart.length || !listings.length) return;
+    const before = cart.length;
+    cart = cart.filter(c=>{
+      const l = listings.find(x=> String(x.id) === String(c.id));
+      if(!l || !(l.stock > 0) || l.status === 'sold' || !(Number(l.price) > 0)) return false;
+      c.price = Number(l.price); c.title = l.title;
+      return true;
+    });
+    updateCartCount();
+    if(cart.length < before) toast(t('cartUpdated'));
+  }
 
   function updateCartCount(){
+    saveCart();
     const el = document.getElementById('cartCount');
     el.textContent = cart.length;
     el.style.display = cart.length ? 'inline-flex' : 'none';
@@ -2710,7 +2744,9 @@
                 release_year:l.release_year,
                 photo:(l.photo_urls && l.photo_urls[0]) || null });
     updateCartCount();
-    toast(t('addedToCart'));
+    toast(t('addedToCart'), { check:true, action:{ label:t('viewCart'), fn:openCart } });
+    const badge = document.getElementById('cartCount');
+    badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
   }
 
   function removeFromCart(id){
@@ -2901,17 +2937,30 @@
 
   // ===== TOAST =====
   let toastTimer = null;
-  function toast(msg){
+  function toast(msg, opts){
+    opts = opts || {};
     let el = document.getElementById('toast');
     if(!el){
       el = document.createElement('div');
       el.id = 'toast'; el.className = 'toast';
       document.body.appendChild(el);
     }
-    el.textContent = msg;
+    el.textContent = '';
+    if(opts.check){
+      const c = document.createElement('span'); c.className = 'toast-check'; c.textContent = '✓';
+      el.appendChild(c);
+    }
+    const m = document.createElement('span'); m.textContent = msg; el.appendChild(m);
+    if(opts.action){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-action';
+      b.textContent = opts.action.label;
+      b.onclick = ()=>{ el.classList.remove('show'); opts.action.fn(); };
+      el.appendChild(b);
+    }
+    el.style.pointerEvents = opts.action ? 'auto' : 'none';
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
+    toastTimer = setTimeout(()=> el.classList.remove('show'), opts.action ? 3200 : 2200);
   }
 
   updateCartCount();
